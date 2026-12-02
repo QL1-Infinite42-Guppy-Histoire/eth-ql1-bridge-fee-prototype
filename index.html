@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ETH ⇄ QL1 ブリッジ — 手数料UI試作</title>
+<style>
+  :root{
+    --bg:#eef1f4; --surface:#ffffff; --surface2:#e3e8ed;
+    --ink:#16202b; --muted:#5a6a79; --line:#c3ced8;
+    --accent:#0e7c86; --accent-d:#0a5c64; --on-accent:#ffffff;
+    --warn-bg:#fdf0e3; --warn:#b45f06; --warn-line:#e8b06a;
+    --ok:#1c7a3d; --dead:#8a97a3;
+    --cut:14px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+    background:var(--bg); color:var(--ink);
+    padding:14px 12px 40px; max-width:560px; margin:0 auto;
+  }
+  .num, input, select, button{font-family:"Space Grotesk","Zen Kaku Gothic New",sans-serif;}
+  h1{font-size:20px; letter-spacing:.02em;}
+  h2{font-size:16px; margin-bottom:10px;}
+  h3{font-size:14px; margin-bottom:6px;}
+  .cut{clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut));}
+  .cut-sm{clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);}
+  header.top{display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:10px;}
+  .langbtn{
+    background:var(--surface2); border:2px solid var(--ink); color:var(--ink);
+    padding:5px 12px; font-size:13px; font-weight:700; cursor:pointer;
+    box-shadow:0 3px 0 var(--ink);
+  }
+  .langbtn:active{transform:translateY(3px); box-shadow:0 0 0 var(--ink);}
+  .banner-proto{
+    background:#16202b; color:#ffd98a; padding:9px 12px; font-size:13px; font-weight:700;
+    margin-bottom:8px; line-height:1.5;
+  }
+  .banner-dead{
+    background:var(--warn-bg); border:1px solid var(--warn-line); color:var(--warn);
+    padding:8px 12px; font-size:12.5px; margin-bottom:14px; line-height:1.5;
+  }
+  section.panel{
+    background:var(--surface); border:2px solid var(--ink);
+    padding:16px 14px; margin-bottom:16px;
+    box-shadow:5px 5px 0 rgba(22,32,43,.18);
+  }
+  .dirrow{display:flex; gap:8px; margin-bottom:14px;}
+  .dirbtn{
+    flex:1; padding:11px 6px; font-size:15px; font-weight:700; cursor:pointer;
+    background:var(--surface2); color:var(--muted); border:2px solid var(--line);
+    box-shadow:0 4px 0 var(--line);
+  }
+  .dirbtn.on{background:var(--accent); color:var(--on-accent); border-color:var(--accent-d); box-shadow:0 4px 0 var(--accent-d);}
+  .dirbtn:active{transform:translateY(3px); box-shadow:0 1px 0 var(--line);}
+  label.flabel{display:block; font-size:12.5px; font-weight:700; color:var(--muted); margin:12px 0 5px;}
+  select, input[type=number], input[type=text]{
+    width:100%; padding:10px; font-size:16px; background:#fff; color:var(--ink);
+    border:2px solid var(--ink); outline:none;
+  }
+  select:focus, input:focus{border-color:var(--accent);}
+  .row2{display:flex; gap:8px;} .row2 > div{flex:1;}
+  .feeblock{
+    margin-top:16px; background:#f4f8f9; border:2px dashed var(--accent);
+    padding:12px;
+  }
+  .feeblock h3{color:var(--accent-d);}
+  .role{margin-top:10px;}
+  .role .rhead{display:flex; justify-content:space-between; font-size:13px; font-weight:700;}
+  .role .floor{font-size:11.5px; color:var(--muted); font-weight:400;}
+  .role input{margin-top:4px;}
+  .role.below input{border-color:var(--warn); background:var(--warn-bg);}
+  .warnline{display:none; font-size:12px; color:var(--warn); margin-top:4px; line-height:1.45;}
+  .role.below .warnline{display:block;}
+  .feetotal{
+    margin-top:14px; padding-top:10px; border-top:1px solid var(--line);
+    display:flex; justify-content:space-between; align-items:baseline; font-size:14px;
+  }
+  .feetotal .big{font-size:19px; font-weight:700;}
+  .explain{font-size:12.5px; color:var(--muted); line-height:1.65; margin-top:12px;}
+  .btn3d{
+    display:block; width:100%; margin-top:14px; padding:13px; font-size:16px; font-weight:700;
+    background:var(--accent); color:var(--on-accent); border:2px solid var(--accent-d);
+    box-shadow:0 5px 0 var(--accent-d); cursor:pointer;
+  }
+  .btn3d:active{transform:translateY(4px); box-shadow:0 1px 0 var(--accent-d);}
+  .btn3d.sub{background:var(--surface2); color:var(--ink); border-color:var(--ink); box-shadow:0 5px 0 var(--ink);}
+  .btn3d.small{width:auto; display:inline-block; padding:8px 14px; font-size:13.5px; margin-top:8px;}
+  .sample-tag{
+    display:inline-block; background:#16202b; color:#fff; font-size:11px; font-weight:700;
+    padding:2px 8px; margin-left:8px; vertical-align:middle;
+  }
+  .card{
+    border:2px solid var(--ink); background:#fbfcfd; padding:12px; margin-top:10px;
+  }
+  .card.done{border-color:var(--line); color:var(--muted);}
+  .card .chead{display:flex; justify-content:space-between; font-size:13.5px; font-weight:700; margin-bottom:6px;}
+  .pill{font-size:11px; font-weight:700; padding:2px 8px; background:var(--warn-bg); color:var(--warn); border:1px solid var(--warn-line);}
+  .pill.ok{background:#e6f4ea; color:var(--ok); border-color:var(--ok);}
+  .lot{border:1px solid var(--line); background:#fff; padding:9px 10px; margin-top:8px; font-size:13px;}
+  .lot.dead{opacity:.55; background:var(--surface2);}
+  .lot .lhead{display:flex; justify-content:space-between; font-weight:700; font-size:13px;}
+  .lot .amounts{display:flex; gap:10px; flex-wrap:wrap; margin-top:4px; color:var(--muted); font-size:12.5px;}
+  .lot .amounts b{color:var(--ink);}
+  .tag-live{color:var(--ok);} .tag-dead{color:var(--dead);}
+  .topup{margin-top:12px; border-top:1px dashed var(--line); padding-top:10px;}
+  .topup .row3{display:flex; gap:6px;} .topup .row3 > div{flex:1;}
+  .topup label{font-size:11px; color:var(--muted); font-weight:700; display:block; margin-bottom:3px;}
+  .topup input{padding:7px; font-size:14px;}
+  .claimrow{
+    border:2px solid var(--ink); background:#fbfcfd; padding:12px; margin-top:10px; font-size:13.5px;
+  }
+  .claimrow .chead{display:flex; justify-content:space-between; font-weight:700; margin-bottom:4px;}
+  .claimrow .meta{color:var(--muted); font-size:12.5px; line-height:1.55;}
+  .days{font-weight:700; color:var(--accent-d);}
+  .days.soon{color:var(--warn);}
+  #toast{
+    position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(80px);
+    background:#16202b; color:#fff; padding:11px 18px; font-size:13.5px; max-width:92vw;
+    transition:transform .25s; z-index:50; text-align:center; line-height:1.5;
+  }
+  #toast.show{transform:translateX(-50%) translateY(0);}
+  .foot{font-size:11.5px; color:var(--muted); line-height:1.6; margin-top:4px;}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div>
+    <h1>ETH ⇄ QL1 <span data-i18n="titleBridge">ブリッジ</span></h1>
+    <div class="foot" data-i18n="subtitle">証明者手数料UI — デュアルクレーム対応</div>
+  </div>
+  <button class="langbtn cut-sm" id="langToggle" type="button">EN</button>
+</header>
+
+<div class="banner-proto cut" data-i18n="protoBanner">試作(プロトタイプ)です。画面と操作感を確認するためのもので、実際の送金はできません。</div>
+<div class="banner-dead cut-sm" data-i18n="deadBanner">開発中断中・未稼働です。送金はできません。表示される残高や送金例はすべてサンプルです。</div>
+
+<!-- ============ PANEL 1: SEND FORM ============ -->
+<section class="panel cut">
+  <h2 data-i18n="sendTitle">送金する</h2>
+  <div class="dirrow">
+    <button class="dirbtn cut-sm on" id="dirA" type="button">QL1 → ETH</button>
+    <button class="dirbtn cut-sm" id="dirB" type="button">ETH → QL1</button>
+  </div>
+
+  <div class="row2">
+    <div>
+      <label class="flabel" data-i18n="principalToken">送るトークン</label>
+      <select id="principalToken"></select>
+    </div>
+    <div>
+      <label class="flabel" data-i18n="principalAmount">金額</label>
+      <input type="number" id="principalAmount" value="1000" min="0" step="any">
+    </div>
+  </div>
+
+  <div class="feeblock cut-sm">
+    <h3 data-i18n="feeTitle">証明者への手数料</h3>
+    <label class="flabel" data-i18n="feeCurrency">手数料の通貨</label>
+    <select id="feeToken"></select>
+
+    <div class="role" id="role-update">
+      <div class="rhead"><span data-i18n="roleUpdate">更新(証明の提出)</span><span class="floor num" data-floor></span></div>
+      <input type="number" class="num" data-role="update" min="0" step="any">
+      <div class="warnline" data-i18n="belowFloor">下限を下回っています。下限未満の提示は、処理が遅れる、または証明者に選ばれない場合があります。</div>
+    </div>
+    <div class="role" id="role-recv">
+      <div class="rhead"><span data-i18n="roleRecv">配送(払い出しの実行)</span><span class="floor num" data-floor></span></div>
+      <input type="number" class="num" data-role="recv" min="0" step="any">
+      <div class="warnline" data-i18n="belowFloor2">下限を下回っています。下限未満の提示は、処理が遅れる、または証明者に選ばれない場合があります。</div>
+    </div>
+    <div class="role" id="role-ack">
+      <div class="rhead"><span data-i18n="roleAck">完了(未払いの確定処理)</span><span class="floor num" data-floor></span></div>
+      <input type="number" class="num" data-role="ack" min="0" step="any">
+      <div class="warnline" data-i18n="belowFloor3">下限を下回っています。下限未満の提示は、処理が遅れる、または証明者に選ばれない場合があります。</div>
+    </div>
+
+    <div class="feetotal">
+      <span data-i18n="feeTotal">手数料の合計</span>
+      <span><span class="big num" id="feeTotalAmt">–</span> <span class="num" id="feeTotalSym"></span><br>
+      <span class="foot"><span data-i18n="effRate">元本に対する割合</span>: <span class="num" id="feeRate">–</span></span></span>
+    </div>
+
+    <p class="explain" data-i18n="feeExplain">手数料は入金のときに積み立てられ、証明・配送・完了をした人が受け取ります。180日たっても処理されなければ、手数料は全額もどります。証明者は、払い出し側のチェーンでも、入金側のチェーンでも受け取れます(入金側は完了から30日後)。</p>
+  </div>
+
+  <button class="btn3d cut-sm" id="sendBtn" type="button" data-i18n="sendBtn">入金する(試作:動きません)</button>
+</section>
+
+<!-- ============ PANEL 2: MY TRANSFERS ============ -->
+<section class="panel cut">
+  <h2><span data-i18n="myTitle">自分の送金</span><span class="sample-tag" data-i18n="sample">サンプル</span></h2>
+
+  <div class="card cut-sm">
+    <div class="chead"><span>QL1 → ETH ・ 500 qUSDT</span><span class="pill" data-i18n="stWaiting">未処理・待ち</span></div>
+    <div class="foot" data-i18n="sampleNote1">サンプルの入金です。いま提示している手数料は下のロット1件です。</div>
+    <div id="lotList"></div>
+
+    <div class="topup">
+      <h3 data-i18n="topupTitle">手数料の足し増し</h3>
+      <div class="row3">
+        <div><label data-i18n="roleUpdateS">更新</label><input type="number" class="num" id="top-update" value="0" min="0" step="any"></div>
+        <div><label data-i18n="roleRecvS">配送</label><input type="number" class="num" id="top-recv" value="0" min="0" step="any"></div>
+        <div><label data-i18n="roleAckS">完了</label><input type="number" class="num" id="top-ack" value="0" min="0" step="any"></div>
+      </div>
+      <button class="btn3d sub small cut-sm" id="topupBtn" type="button" data-i18n="topupBtn">足し増しする</button>
+
+      <h3 style="margin-top:14px;" data-i18n="swapTitle">手数料の通貨を差し替える</h3>
+      <div class="row2">
+        <div><select id="swapToken"></select></div>
+        <div><button class="btn3d sub small cut-sm" id="swapBtn" type="button" data-i18n="swapBtn">差し替える</button></div>
+      </div>
+      <p class="foot" data-i18n="swapNote">差し替えると、前のロットは失効になり、新しいロットが現在の提示になります。失効したロットは、処理されなければもどります。</p>
+    </div>
+  </div>
+
+  <div class="card done cut-sm">
+    <div class="chead"><span>ETH → QL1 ・ 0.2 WETH</span><span class="pill ok" data-i18n="stDone">完了</span></div>
+    <div class="foot" data-i18n="sampleNote2">サンプルの完了済み入金です。手数料 0.00042 WETH は、配送した証明者に支払い済みです。</div>
+  </div>
+</section>
+
+<!-- ============ PANEL 3: PROVER CLAIMS ============ -->
+<section class="panel cut">
+  <h2><span data-i18n="claimTitle">証明者の受け取り</span><span class="sample-tag" data-i18n="sample2">サンプル</span></h2>
+  <p class="foot" data-i18n="claimIntro">手数料は2か所で受け取れます。完了から30日は払い出し側で、30日を過ぎたら入金側でも受け取れます。同じ手数料を両方で受けることはできません。</p>
+
+  <div class="claimrow cut-sm">
+    <div class="chead"><span>12.4 USDT</span><span class="days" data-i18n="p1days">窓の残り 18日</span></div>
+    <div class="meta" data-i18n="p1meta">受け取り場所: 払い出し側(ETHチェーン)/ 役割: 更新+配送 / 元の送金: QL1 → ETH ・ 8,000 qUSDT</div>
+    <button class="btn3d small cut-sm claimBtn" type="button" data-i18n="claimBtn">受け取る</button>
+  </div>
+
+  <div class="claimrow cut-sm">
+    <div class="chead"><span>0.0011 WETH</span><span class="days soon" data-i18n="p2days">あと 9日で入金側でも受け取り可</span></div>
+    <div class="meta" data-i18n="p2meta">いまは払い出し側(QL1チェーン)でのみ受け取り可 / 役割: 配送 / 元の送金: ETH → QL1 ・ 0.5 WETH</div>
+    <button class="btn3d small cut-sm claimBtn" type="button" data-i18n="claimBtn2">受け取る(払い出し側)</button>
+  </div>
+
+  <div class="claimrow cut-sm">
+    <div class="chead"><span>180 QOM</span><span class="days" data-i18n="p3days">窓を過ぎています</span></div>
+    <div class="meta" data-i18n="p3meta">受け取り場所: 入金側(QL1チェーン)でも可 / 積み立てられた通貨 QOM のまま受け取れます / 役割: 更新 / 元の送金: QL1 → ETH ・ 300 qDAI</div>
+    <button class="btn3d small cut-sm claimBtn" type="button" data-i18n="claimBtn3">受け取る(入金側)</button>
+  </div>
+</section>
+
+<p class="foot" data-i18n="footNote">このページは試作です。価格は固定の参考値で、実際のレートではありません。コントラクトに手数料の仕組みはまだ入っていません。</p>
+
+<div id="toast" class="cut-sm"></div>
+
+<script>
+"use strict";
+/* ================= CONFIG (prototype only) =================
+   Static reference prices in JPY per 1 token. These are FIXED
+   sample values for the look-and-feel prototype — NOT live rates,
+   nothing is fetched. Floors follow the §10 post-fork template:
+   update ¥540 / recv ¥500 / ack ¥40, total ¥1,080, rate 0.10%. */
+const CONFIG = {
+  REF_PRICES_JPY: {
+    "ETH": 450000, "WETH": 450000,
+    "USDT": 150, "USDC": 150, "DAI": 150,
+    "qUSDT": 150, "qUSDC": 150, "qDAI": 150,
+    "QOM": 12,
+    "CAW": 0.0015, "qCAW": 0.0015,
+    "OSAK": 0.05, "qOSAK": 0.05,
+    "DOGS": 0.08, "qDOGS": 0.08,
+    "SLACK": 0.02, "qSLACK": 0.02,
+    "xFUND": 8000
+  },
+  FLOORS_JPY: { update: 540, recv: 500, ack: 40 },
+  FLOOR_TOTAL_JPY: 1080,
+  RATE: 0.001,           /* 0.10% of principal */
+  WINDOW_DAYS: 30        /* dual-claim window (§11) */
+};
+
+const PRINCIPAL_TOKENS = {
+  A: ["qUSDT","qUSDC","qDAI","WETH","qCAW","qOSAK","qDOGS","qSLACK","xFUND"],
+  B: ["USDT","USDC","DAI","WETH","CAW","OSAK","DOGS","SLACK","xFUND"]
+};
+/* Fee currencies per direction (§10.4/§10.6/§11.3). rec = recommended
+   (payout-side claim), recDep = recommended via deposit-side claim.
+   Direction B has NO WQOM — it is not one of the bridge's pairs. */
+const FEE_TOKENS = {
+  A: [ {s:"qUSDT"}, {s:"qUSDC", rec:true}, {s:"qDAI", rec:true}, {s:"WETH", rec:true},
+       {s:"qCAW"}, {s:"qOSAK"}, {s:"qDOGS"}, {s:"qSLACK"}, {s:"xFUND"},
+       {s:"QOM", recDep:true} ],
+  B: [ {s:"ETH", rec:true}, {s:"USDT"}, {s:"USDC"}, {s:"DAI", rec:true}, {s:"WETH", rec:true},
+       {s:"CAW"}, {s:"OSAK"}, {s:"DOGS"}, {s:"SLACK"}, {s:"xFUND"} ]
+};
+
+const I18N = {
+  ja: {
+    titleBridge:"ブリッジ", subtitle:"証明者手数料UI — デュアルクレーム対応",
+    protoBanner:"試作(プロトタイプ)です。画面と操作感を確認するためのもので、実際の送金はできません。",
+    deadBanner:"開発中断中・未稼働です。送金はできません。表示される残高や送金例はすべてサンプルです。",
+    sendTitle:"送金する", principalToken:"送るトークン", principalAmount:"金額",
+    feeTitle:"証明者への手数料", feeCurrency:"手数料の通貨",
+    roleUpdate:"更新(証明の提出)", roleRecv:"配送(払い出しの実行)", roleAck:"完了(未払いの確定処理)",
+    belowFloor:"下限を下回っています。下限未満の提示は、処理が遅れる、または証明者に選ばれない場合があります。",
+    belowFloor2:"下限を下回っています。下限未満の提示は、処理が遅れる、または証明者に選ばれない場合があります。",
+    belowFloor3:"下限を下回っています。下限未満の提示は、処理が遅れる、または証明者に選ばれない場合があります。",
+    feeTotal:"手数料の合計", effRate:"元本に対する割合",
+    feeExplain:"手数料は入金のときに積み立てられ、証明・配送・完了をした人が受け取ります。180日たっても処理されなければ、手数料は全額もどります。証明者は、払い出し側のチェーンでも、入金側のチェーンでも受け取れます(入金側は完了から30日後)。",
+    sendBtn:"入金する(試作:動きません)",
+    myTitle:"自分の送金", sample:"サンプル", sample2:"サンプル",
+    stWaiting:"未処理・待ち", stDone:"完了",
+    sampleNote1:"サンプルの入金です。いま提示している手数料は下のロット1件です。",
+    sampleNote2:"サンプルの完了済み入金です。手数料 0.00042 WETH は、配送した証明者に支払い済みです。",
+    topupTitle:"手数料の足し増し", topupBtn:"足し増しする",
+    roleUpdateS:"更新", roleRecvS:"配送", roleAckS:"完了",
+    swapTitle:"手数料の通貨を差し替える", swapBtn:"差し替える",
+    swapNote:"差し替えると、前のロットは失効になり、新しいロットが現在の提示になります。失効したロットは、処理されなければもどります。",
+    claimTitle:"証明者の受け取り",
+    claimIntro:"手数料は2か所で受け取れます。完了から30日は払い出し側で、30日を過ぎたら入金側でも受け取れます。同じ手数料を両方で受けることはできません。",
+    p1days:"窓の残り 18日",
+    p1meta:"受け取り場所: 払い出し側(ETHチェーン)/ 役割: 更新+配送 / 元の送金: QL1 → ETH ・ 8,000 qUSDT",
+    claimBtn:"受け取る",
+    p2days:"あと 9日で入金側でも受け取り可",
+    p2meta:"いまは払い出し側(QL1チェーン)でのみ受け取り可 / 役割: 配送 / 元の送金: ETH → QL1 ・ 0.5 WETH",
+    claimBtn2:"受け取る(払い出し側)",
+    p3days:"窓を過ぎています",
+    p3meta:"受け取り場所: 入金側(QL1チェーン)でも可 / 積み立てられた通貨 QOM のまま受け取れます / 役割: 更新 / 元の送金: QL1 → ETH ・ 300 qDAI",
+    claimBtn3:"受け取る(入金側)",
+    footNote:"このページは試作です。価格は固定の参考値で、実際のレートではありません。コントラクトに手数料の仕組みはまだ入っていません。",
+    recBadge:"推奨", recDepBadge:"推奨(入金側で受取)",
+    floorHint:"下限の目安", lot:"ロット", lotLive:"現在の提示", lotDead:"失効",
+    toastProto:"試作です。実際の処理は行われません。",
+    toastTopup:"足し増ししました(試作:表示のみ)",
+    toastSwap:"通貨を差し替えました(試作:表示のみ)"
+  },
+  en: {
+    titleBridge:"Bridge", subtitle:"Prover-fee UI — dual-claim",
+    protoBanner:"This is a prototype. It exists to check the look and feel — no real transfers are possible.",
+    deadBanner:"Development is suspended and the bridge is not live. No transfers are possible. All balances and transfers shown are samples.",
+    sendTitle:"Send", principalToken:"Token to send", principalAmount:"Amount",
+    feeTitle:"Fee for provers", feeCurrency:"Fee currency",
+    roleUpdate:"Update (submitting the proof)", roleRecv:"Delivery (executing the payout)", roleAck:"Completion (settling pending payouts)",
+    belowFloor:"Below the floor. Offers below the floor may be processed late, or not picked up by provers at all.",
+    belowFloor2:"Below the floor. Offers below the floor may be processed late, or not picked up by provers at all.",
+    belowFloor3:"Below the floor. Offers below the floor may be processed late, or not picked up by provers at all.",
+    feeTotal:"Total fee", effRate:"Share of principal",
+    feeExplain:"The fee is escrowed at deposit and paid to whoever proves, delivers and completes the transfer. If it is still unprocessed after 180 days, the fee is refunded in full. Provers can claim on the payout-side chain or on the deposit-side chain (deposit side opens 30 days after completion).",
+    sendBtn:"Deposit (prototype: does nothing)",
+    myTitle:"My transfers", sample:"Sample", sample2:"Sample",
+    stWaiting:"Unprocessed · waiting", stDone:"Completed",
+    sampleNote1:"A sample deposit. The fee currently on offer is the single lot below.",
+    sampleNote2:"A sample completed deposit. Its fee of 0.00042 WETH has been paid to the prover who delivered it.",
+    topupTitle:"Top up the fee", topupBtn:"Top up",
+    roleUpdateS:"Update", roleRecvS:"Delivery", roleAckS:"Completion",
+    swapTitle:"Swap the fee currency", swapBtn:"Swap",
+    swapNote:"Swapping supersedes the previous lot and makes the new lot the live offer. A superseded lot is returned if the transfer is never processed.",
+    claimTitle:"Prover claims",
+    claimIntro:"Fees can be claimed in two places. For 30 days after completion, on the payout side; after 30 days, also on the deposit side. The same fee can never be claimed in both places.",
+    p1days:"Window: 18 days left",
+    p1meta:"Claim on: payout side (Ethereum) / Roles: update + delivery / From: QL1 → ETH · 8,000 qUSDT",
+    claimBtn:"Claim",
+    p2days:"Deposit-side claim opens in 9 days",
+    p2meta:"Currently claimable on the payout side (QL1) only / Role: delivery / From: ETH → QL1 · 0.5 WETH",
+    claimBtn2:"Claim (payout side)",
+    p3days:"Window has passed",
+    p3meta:"Also claimable on the deposit side (QL1), in the escrowed currency QOM itself / Role: update / From: QL1 → ETH · 300 qDAI",
+    claimBtn3:"Claim (deposit side)",
+    footNote:"This page is a prototype. Prices are fixed reference values, not live rates. The fee mechanism is not implemented in the contracts yet.",
+    recBadge:"Recommended", recDepBadge:"Recommended (deposit-side claim)",
+    floorHint:"Floor guide", lot:"Lot", lotLive:"Live offer", lotDead:"Superseded",
+    toastProto:"Prototype — nothing was actually processed.",
+    toastTopup:"Topped up (prototype: display only)",
+    toastSwap:"Fee currency swapped (prototype: display only)"
+  }
+};
+
+/* ================= state & helpers ================= */
+let lang = "ja";
+let dir = "A"; /* A = QL1→ETH, B = ETH→QL1 */
+const $ = (id) => document.getElementById(id);
+const t = (k) => (I18N[lang][k] || I18N.ja[k] || k);
+const priceOf = (sym) => CONFIG.REF_PRICES_JPY[sym] || 0;
+
+function trimNum(x, maxDec) {
+  if (!isFinite(x)) return "0";
+  let s = x.toFixed(maxDec);
+  if (s.indexOf(".") >= 0) s = s.replace(/0+$/, "").replace(/\.$/, "");
+  return s;
+}
+/* token amount formatting: enough precision for tiny-priced tokens */
+function fmtAmt(x) {
+  if (x === 0) return "0";
+  if (x >= 1000) return trimNum(x, 2);
+  if (x >= 1) return trimNum(x, 4);
+  return trimNum(x, 8);
+}
+
+function toast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toast._h);
+  toast._h = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+/* ================= send form ================= */
+function fillPrincipal() {
+  const sel = $("principalToken");
+  sel.innerHTML = "";
+  PRINCIPAL_TOKENS[dir].forEach((s) => {
+    const o = document.createElement("option");
+    o.value = s; o.textContent = s;
+    sel.appendChild(o);
+  });
+}
+function fillFeeTokens() {
+  const sel = $("feeToken");
+  sel.innerHTML = "";
+  FEE_TOKENS[dir].forEach((f) => {
+    const o = document.createElement("option");
+    o.value = f.s;
+    let label = f.s;
+    if (f.rec) label += " — " + t("recBadge");
+    if (f.recDep) label += " — " + t("recDepBadge");
+    o.textContent = label;
+    sel.appendChild(o);
+  });
+  /* sensible default: first recommended token */
+  const def = FEE_TOKENS[dir].find((f) => f.rec) || FEE_TOKENS[dir][0];
+  sel.value = def.s;
+}
+function fillSwapTokens() {
+  const sel = $("swapToken");
+  sel.innerHTML = "";
+  FEE_TOKENS.A.forEach((f) => {
+    const o = document.createElement("option");
+    o.value = f.s; o.textContent = f.s;
+    sel.appendChild(o);
+  });
+  sel.value = "WETH";
+}
+
+function principalJPY() {
+  const sym = $("principalToken").value;
+  const amt = parseFloat($("principalAmount").value) || 0;
+  return amt * priceOf(sym);
+}
+function floorIn(feeSym, role) {
+  const p = priceOf(feeSym);
+  if (!p) return 0;
+  return CONFIG.FLOORS_JPY[role] / p;
+}
+function recommendedAmounts(feeSym) {
+  const p = priceOf(feeSym);
+  if (!p) return { update: 0, recv: 0, ack: 0 };
+  const totalJPY = Math.max(CONFIG.FLOOR_TOTAL_JPY, CONFIG.RATE * principalJPY());
+  const split = { update: 540, recv: 500, ack: 40 };
+  const out = {};
+  ["update", "recv", "ack"].forEach((r) => {
+    out[r] = (totalJPY * split[r] / CONFIG.FLOOR_TOTAL_JPY) / p;
+  });
+  return out;
+}
+function prefillFees() {
+  const feeSym = $("feeToken").value;
+  const rec = recommendedAmounts(feeSym);
+  document.querySelectorAll("[data-role]").forEach((inp) => {
+    inp.value = fmtAmt(rec[inp.dataset.role]);
+  });
+  updateTotals();
+}
+function updateTotals() {
+  const feeSym = $("feeToken").value;
+  let total = 0;
+  document.querySelectorAll("[data-role]").forEach((inp) => {
+    const role = inp.dataset.role;
+    const v = parseFloat(inp.value) || 0;
+    total += v;
+    const fl = floorIn(feeSym, role);
+    const wrap = $("role-" + role);
+    wrap.classList.toggle("below", v > 0 ? v < fl * 0.999 : v < fl);
+    wrap.querySelector("[data-floor]").textContent =
+      t("floorHint") + " ≈ " + fmtAmt(fl) + " " + feeSym;
+  });
+  $("feeTotalAmt").textContent = fmtAmt(total);
+  $("feeTotalSym").textContent = feeSym;
+  const pj = principalJPY();
+  const feeJPY = total * priceOf(feeSym);
+  $("feeRate").textContent = pj > 0 ? trimNum((feeJPY / pj) * 100, 3) + "%" : "–";
+}
+
+function setDir(d) {
+  dir = d;
+  $("dirA").classList.toggle("on", d === "A");
+  $("dirB").classList.toggle("on", d === "B");
+  fillPrincipal();
+  fillFeeTokens();
+  prefillFees();
+}
+
+/* ================= my transfers: lots ================= */
+let lots = [
+  { token: "qUSDT", amounts: { update: 3.60, recv: 3.33, ack: 0.27 }, live: true }
+];
+function renderLots() {
+  const box = $("lotList");
+  box.innerHTML = "";
+  lots.forEach((lot, i) => {
+    const d = document.createElement("div");
+    d.className = "lot cut-sm" + (lot.live ? "" : " dead");
+    const a = lot.amounts;
+    d.innerHTML =
+      '<div class="lhead"><span>' + t("lot") + " " + (i + 1) + " ・ " + lot.token + "</span>" +
+      '<span class="' + (lot.live ? "tag-live" : "tag-dead") + '">' +
+      (lot.live ? t("lotLive") : t("lotDead")) + "</span></div>" +
+      '<div class="amounts">' +
+      "<span>" + t("roleUpdateS") + " <b class='num'>" + fmtAmt(a.update) + "</b></span>" +
+      "<span>" + t("roleRecvS") + " <b class='num'>" + fmtAmt(a.recv) + "</b></span>" +
+      "<span>" + t("roleAckS") + " <b class='num'>" + fmtAmt(a.ack) + "</b></span>" +
+      "</div>";
+    box.appendChild(d);
+  });
+}
+function liveLot() { return lots.find((l) => l.live); }
+
+$("topupBtn").addEventListener("click", () => {
+  const lot = liveLot();
+  if (!lot) return;
+  ["update", "recv", "ack"].forEach((r) => {
+    const v = parseFloat($("top-" + r).value) || 0;
+    lot.amounts[r] += v;
+    $("top-" + r).value = 0;
+  });
+  renderLots();
+  toast(t("toastTopup"));
+});
+$("swapBtn").addEventListener("click", () => {
+  const sym = $("swapToken").value;
+  const lot = liveLot();
+  if (lot) lot.live = false;
+  lots.push({ token: sym, amounts: recommendedAmounts(sym), live: true });
+  renderLots();
+  toast(t("toastSwap"));
+});
+
+/* ================= misc wiring ================= */
+$("dirA").addEventListener("click", () => setDir("A"));
+$("dirB").addEventListener("click", () => setDir("B"));
+$("principalToken").addEventListener("change", prefillFees);
+$("principalAmount").addEventListener("input", prefillFees);
+$("feeToken").addEventListener("change", prefillFees);
+document.querySelectorAll("[data-role]").forEach((inp) =>
+  inp.addEventListener("input", updateTotals));
+$("sendBtn").addEventListener("click", () => toast(t("toastProto")));
+document.querySelectorAll(".claimBtn").forEach((b) =>
+  b.addEventListener("click", () => toast(t("toastProto"))));
+
+function applyLang() {
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  $("langToggle").textContent = lang === "ja" ? "EN" : "JA";
+  fillFeeTokens();
+  prefillFees();
+  renderLots();
+}
+$("langToggle").addEventListener("click", () => {
+  lang = lang === "ja" ? "en" : "ja";
+  applyLang();
+});
+
+/* init */
+fillSwapTokens();
+setDir("A");
+renderLots();
+</script>
+</body>
+</html>
