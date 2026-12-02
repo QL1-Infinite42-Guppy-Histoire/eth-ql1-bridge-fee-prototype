@@ -275,10 +275,10 @@ const PRINCIPAL_TOKENS = {
 /* Fee currencies per direction: ETH, USDT, USDC and DAI only
    (user decision 2026-12-02). On QL1 these take their pair forms —
    ETH is WETH, the stables are qUSDT / qUSDC / qDAI. Floors apply,
-   both claim paths. rec = recommended. */
+   both claim paths. */
 const FEE_TOKENS = {
-  A: [ {s:"WETH", rec:true, sub:"wethOnQl1"}, {s:"qUSDT"}, {s:"qUSDC", rec:true}, {s:"qDAI", rec:true} ],
-  B: [ {s:"ETH", rec:true}, {s:"USDT"}, {s:"USDC", rec:true}, {s:"DAI", rec:true} ]
+  A: [ {s:"WETH", sub:"wethOnQl1"}, {s:"qUSDT"}, {s:"qUSDC"}, {s:"qDAI"} ],
+  B: [ {s:"ETH"}, {s:"USDT"}, {s:"USDC"}, {s:"DAI"} ]
 };
 
 const I18N = {
@@ -315,7 +315,7 @@ const I18N = {
     p3meta:"受け取り場所: 入金側(QL1チェーン)でも可 / 積み立てられた通貨 qDAI のまま受け取れます / 役割: 更新 / 元の送金: QL1 → ETH ・ 300 qDAI",
     claimBtn3:"受け取る(入金側)",
     footNote:"このページは試作です。価格は固定の参考値で、実際のレートではありません。コントラクトに手数料の仕組みはまだ入っていません。",
-    recBadge:"推奨", wethOnQl1:"QL1上のETH",
+    wethOnQl1:"QL1上のETH",
     floorHint:"下限の目安", lot:"ロット", lotLive:"現在の提示", lotDead:"失効",
     toastProto:"試作です。実際の処理は行われません。",
     toastTopup:"足し増ししました(試作:表示のみ)",
@@ -354,7 +354,7 @@ const I18N = {
     p3meta:"Also claimable on the deposit side (QL1), in the escrowed currency qDAI itself / Role: update / From: QL1 → ETH · 300 qDAI",
     claimBtn3:"Claim (deposit side)",
     footNote:"This page is a prototype. Prices are fixed reference values, not live rates. The fee mechanism is not implemented in the contracts yet.",
-    recBadge:"Recommended", wethOnQl1:"ETH on QL1",
+    wethOnQl1:"ETH on QL1",
     floorHint:"Floor guide", lot:"Lot", lotLive:"Live offer", lotDead:"Superseded",
     toastProto:"Prototype — nothing was actually processed.",
     toastTopup:"Topped up (prototype: display only)",
@@ -411,12 +411,11 @@ function fillFeeTokens() {
     o.value = f.s;
     let label = f.s;
     if (f.sub) label += "（" + t(f.sub) + "）";
-    if (f.rec) label += " — " + t("recBadge");
     o.textContent = label;
     sel.appendChild(o);
   });
-  /* keep the current selection if still valid, else first recommended */
-  const def = list.find((f) => f.rec) || list[0];
+  /* keep the current selection if still valid, else the first entry */
+  const def = list[0];
   sel.value = (prev && list.some((f) => f.s === prev)) ? prev : def.s;
 }
 function fillSwapTokens() {
@@ -440,7 +439,7 @@ function floorIn(feeSym, role) {
   if (!p) return 0;
   return CONFIG.FLOORS_JPY[role] / p;
 }
-function recommendedAmounts(feeSym) {
+function defaultAmounts(feeSym) {
   const p = priceOf(feeSym);
   if (!p) return { update: 0, recv: 0, ack: 0 };
   const totalJPY = Math.max(CONFIG.FLOOR_TOTAL_JPY, CONFIG.RATE * principalJPY());
@@ -453,9 +452,9 @@ function recommendedAmounts(feeSym) {
 }
 function prefillFees() {
   const feeSym = $("feeToken").value;
-  const rec = recommendedAmounts(feeSym);
+  const def = defaultAmounts(feeSym);
   document.querySelectorAll("[data-role]").forEach((inp) => {
-    inp.value = fmtAmt(rec[inp.dataset.role]);
+    inp.value = fmtAmt(def[inp.dataset.role]);
   });
   updateTotals();
 }
@@ -528,7 +527,7 @@ $("swapBtn").addEventListener("click", () => {
   const sym = $("swapToken").value;
   const lot = liveLot();
   if (lot) lot.live = false;
-  lots.push({ token: sym, amounts: recommendedAmounts(sym), live: true });
+  lots.push({ token: sym, amounts: defaultAmounts(sym), live: true });
   renderLots();
   toast(t("toastSwap"));
 });
