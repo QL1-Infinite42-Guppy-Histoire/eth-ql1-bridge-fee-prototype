@@ -182,7 +182,7 @@
       <span class="foot"><span data-i18n="effRate">元本に対する割合</span>: <span class="num" id="feeRate">–</span></span></span>
     </div>
 
-    <p class="explain" data-i18n="feeExplain">手数料は入金のときに積み立てられ、証明・配送・完了をした人が受け取ります。180日たっても処理されなければ、手数料は全額もどります。証明者は、払い出し側のチェーンでも、入金側のチェーンでも受け取れます(入金側は完了から30日後)。</p>
+    <p class="explain" data-i18n="feeExplain">手数料は入金のときに積み立てられ、証明・配送・完了をした人が受け取ります。手数料に使える通貨は、ETH(WETHを含む)とステーブルコインだけです。180日たっても処理されなければ、手数料は全額もどります。証明者は、払い出し側のチェーンでも、入金側のチェーンでも受け取れます(入金側は完了から30日後)。</p>
   </div>
 
   <button class="btn3d cut-sm" id="sendBtn" type="button" data-i18n="sendBtn">入金する(試作:動きません)</button>
@@ -239,8 +239,8 @@
   </div>
 
   <div class="claimrow cut-sm">
-    <div class="chead"><span>180 QOM</span><span class="days" data-i18n="p3days">窓を過ぎています</span></div>
-    <div class="meta" data-i18n="p3meta">受け取り場所: 入金側(QL1チェーン)でも可 / 積み立てられた通貨 QOM のまま受け取れます / 役割: 更新 / 元の送金: QL1 → ETH ・ 300 qDAI</div>
+    <div class="chead"><span>3.6 qDAI</span><span class="days" data-i18n="p3days">窓を過ぎています</span></div>
+    <div class="meta" data-i18n="p3meta">受け取り場所: 入金側(QL1チェーン)でも可 / 積み立てられた通貨 qDAI のまま受け取れます / 役割: 更新 / 元の送金: QL1 → ETH ・ 300 qDAI</div>
     <button class="btn3d small cut-sm claimBtn" type="button" data-i18n="claimBtn3">受け取る(入金側)</button>
   </div>
 </section>
@@ -260,13 +260,7 @@ const CONFIG = {
   REF_PRICES_JPY: {
     "ETH": 450000, "WETH": 450000,
     "USDT": 150, "USDC": 150, "DAI": 150,
-    "qUSDT": 150, "qUSDC": 150, "qDAI": 150,
-    "QOM": 12,
-    "CAW": 0.0015, "qCAW": 0.0015,
-    "OSAK": 0.05, "qOSAK": 0.05,
-    "DOGS": 0.08, "qDOGS": 0.08,
-    "SLACK": 0.02, "qSLACK": 0.02,
-    "xFUND": 8000
+    "qUSDT": 150, "qUSDC": 150, "qDAI": 150
   },
   FLOORS_JPY: { update: 540, recv: 500, ack: 40 },
   FLOOR_TOTAL_JPY: 1080,
@@ -278,15 +272,11 @@ const PRINCIPAL_TOKENS = {
   A: ["qUSDT","qUSDC","qDAI","WETH","qCAW","qOSAK","qDOGS","qSLACK","xFUND"],
   B: ["USDT","USDC","DAI","WETH","CAW","OSAK","DOGS","SLACK","xFUND"]
 };
-/* Fee currencies per direction (§10.4/§10.6/§11.3). rec = recommended
-   (payout-side claim), recDep = recommended via deposit-side claim.
-   Direction B has NO WQOM — it is not one of the bridge's pairs. */
+/* Fee currencies per direction: ETH/WETH and stablecoins only
+   (user decision 2026-12-02). rec = recommended. */
 const FEE_TOKENS = {
-  A: [ {s:"qUSDT"}, {s:"qUSDC", rec:true}, {s:"qDAI", rec:true}, {s:"WETH", rec:true},
-       {s:"qCAW"}, {s:"qOSAK"}, {s:"qDOGS"}, {s:"qSLACK"}, {s:"xFUND"},
-       {s:"QOM", recDep:true} ],
-  B: [ {s:"ETH", rec:true}, {s:"USDT"}, {s:"USDC"}, {s:"DAI", rec:true}, {s:"WETH", rec:true},
-       {s:"CAW"}, {s:"OSAK"}, {s:"DOGS"}, {s:"SLACK"}, {s:"xFUND"} ]
+  A: [ {s:"WETH", rec:true}, {s:"qUSDT"}, {s:"qUSDC", rec:true}, {s:"qDAI", rec:true} ],
+  B: [ {s:"ETH", rec:true}, {s:"WETH"}, {s:"USDT"}, {s:"USDC"}, {s:"DAI", rec:true} ]
 };
 
 const I18N = {
@@ -301,7 +291,7 @@ const I18N = {
     belowFloor2:"下限を下回っています。下限未満の提示は、処理が遅れる、または証明者に選ばれない場合があります。",
     belowFloor3:"下限を下回っています。下限未満の提示は、処理が遅れる、または証明者に選ばれない場合があります。",
     feeTotal:"手数料の合計", effRate:"元本に対する割合",
-    feeExplain:"手数料は入金のときに積み立てられ、証明・配送・完了をした人が受け取ります。180日たっても処理されなければ、手数料は全額もどります。証明者は、払い出し側のチェーンでも、入金側のチェーンでも受け取れます(入金側は完了から30日後)。",
+    feeExplain:"手数料は入金のときに積み立てられ、証明・配送・完了をした人が受け取ります。手数料に使える通貨は、ETH(WETHを含む)とステーブルコインだけです。180日たっても処理されなければ、手数料は全額もどります。証明者は、払い出し側のチェーンでも、入金側のチェーンでも受け取れます(入金側は完了から30日後)。",
     sendBtn:"入金する(試作:動きません)",
     myTitle:"自分の送金", sample:"サンプル", sample2:"サンプル",
     stWaiting:"未処理・待ち", stDone:"完了",
@@ -320,10 +310,10 @@ const I18N = {
     p2meta:"いまは払い出し側(QL1チェーン)でのみ受け取り可 / 役割: 配送 / 元の送金: ETH → QL1 ・ 0.5 WETH",
     claimBtn2:"受け取る(払い出し側)",
     p3days:"窓を過ぎています",
-    p3meta:"受け取り場所: 入金側(QL1チェーン)でも可 / 積み立てられた通貨 QOM のまま受け取れます / 役割: 更新 / 元の送金: QL1 → ETH ・ 300 qDAI",
+    p3meta:"受け取り場所: 入金側(QL1チェーン)でも可 / 積み立てられた通貨 qDAI のまま受け取れます / 役割: 更新 / 元の送金: QL1 → ETH ・ 300 qDAI",
     claimBtn3:"受け取る(入金側)",
     footNote:"このページは試作です。価格は固定の参考値で、実際のレートではありません。コントラクトに手数料の仕組みはまだ入っていません。",
-    recBadge:"推奨", recDepBadge:"推奨(入金側で受取)",
+    recBadge:"推奨",
     floorHint:"下限の目安", lot:"ロット", lotLive:"現在の提示", lotDead:"失効",
     toastProto:"試作です。実際の処理は行われません。",
     toastTopup:"足し増ししました(試作:表示のみ)",
@@ -340,7 +330,7 @@ const I18N = {
     belowFloor2:"Below the floor. Offers below the floor may be processed late, or not picked up by provers at all.",
     belowFloor3:"Below the floor. Offers below the floor may be processed late, or not picked up by provers at all.",
     feeTotal:"Total fee", effRate:"Share of principal",
-    feeExplain:"The fee is escrowed at deposit and paid to whoever proves, delivers and completes the transfer. If it is still unprocessed after 180 days, the fee is refunded in full. Provers can claim on the payout-side chain or on the deposit-side chain (deposit side opens 30 days after completion).",
+    feeExplain:"The fee is escrowed at deposit and paid to whoever proves, delivers and completes the transfer. Fees can be paid only in ETH (including WETH) or stablecoins. If it is still unprocessed after 180 days, the fee is refunded in full. Provers can claim on the payout-side chain or on the deposit-side chain (deposit side opens 30 days after completion).",
     sendBtn:"Deposit (prototype: does nothing)",
     myTitle:"My transfers", sample:"Sample", sample2:"Sample",
     stWaiting:"Unprocessed · waiting", stDone:"Completed",
@@ -359,10 +349,10 @@ const I18N = {
     p2meta:"Currently claimable on the payout side (QL1) only / Role: delivery / From: ETH → QL1 · 0.5 WETH",
     claimBtn2:"Claim (payout side)",
     p3days:"Window has passed",
-    p3meta:"Also claimable on the deposit side (QL1), in the escrowed currency QOM itself / Role: update / From: QL1 → ETH · 300 qDAI",
+    p3meta:"Also claimable on the deposit side (QL1), in the escrowed currency qDAI itself / Role: update / From: QL1 → ETH · 300 qDAI",
     claimBtn3:"Claim (deposit side)",
     footNote:"This page is a prototype. Prices are fixed reference values, not live rates. The fee mechanism is not implemented in the contracts yet.",
-    recBadge:"Recommended", recDepBadge:"Recommended (deposit-side claim)",
+    recBadge:"Recommended",
     floorHint:"Floor guide", lot:"Lot", lotLive:"Live offer", lotDead:"Superseded",
     toastProto:"Prototype — nothing was actually processed.",
     toastTopup:"Topped up (prototype: display only)",
@@ -417,7 +407,6 @@ function fillFeeTokens() {
     o.value = f.s;
     let label = f.s;
     if (f.rec) label += " — " + t("recBadge");
-    if (f.recDep) label += " — " + t("recDepBadge");
     o.textContent = label;
     sel.appendChild(o);
   });
