@@ -6,21 +6,22 @@
 <title>ETH ⇄ QL1 ブリッジ — 手数料UI試作</title>
 <style>
   /* rounded-soft-restyle-2026-12-02 */
+  /* realworld-daylight-2026-12-02 : blue pill = everyday real world (warm daylight, flat and calm) */
   :root{
-    --bg1:#f7fbff; --bg2:#e7f2fc;
-    --surface:#ffffff; --surface2:#eef6fd;
-    --ink:#0f2a43; --muted:#64748b; --line:#d7e9f8;
-    --accent:#38bdf8; --accent2:#0ea5e9; --accent-d:#0284c7; --on-accent:#ffffff;
+    --bg1:#fff8e6; --bg2:#eef5fb;
+    --surface:#ffffff; --surface2:#eef4f9;
+    --ink:#0f2a43; --muted:#64748b; --line:#d9e6f0;
+    --accent:#3b82f6; --accent2:#2563eb; --accent-d:#1d4ed8; --on-accent:#ffffff;
     --warn-bg:#fff7ed; --warn:#b45309; --warn-line:#fed7aa;
     --ok:#15803d; --dead:#94a3b8;
     --r-xl:26px; --r-lg:20px; --r-md:14px;
-    --shadow-card:0 12px 32px rgba(37,99,180,.10), 0 2px 6px rgba(15,42,67,.05);
-    --shadow-soft:0 4px 14px rgba(37,99,180,.10);
+    --shadow-card:0 1px 2px rgba(15,42,67,.06), 0 10px 28px rgba(15,42,67,.07);
+    --shadow-soft:0 1px 3px rgba(15,42,67,.08);
   }
   *{box-sizing:border-box; margin:0; padding:0;}
   body{
     font-family:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
-    background:linear-gradient(180deg,var(--bg1),var(--bg2)) fixed;
+    background:radial-gradient(130% 55% at 50% -5%, rgba(255,224,150,.50), rgba(255,224,150,0) 60%), linear-gradient(180deg,var(--bg1),var(--bg2)) fixed;
     color:var(--ink);
     padding:18px 12px 44px; max-width:560px; margin:0 auto; min-height:100vh;
   }
@@ -60,8 +61,8 @@
     transition:background .15s ease, color .15s ease, box-shadow .15s ease, transform .08s ease;
   }
   .dirbtn.on{
-    background:linear-gradient(135deg,#7dd3fc,var(--accent)); color:var(--ink);
-    box-shadow:0 4px 12px rgba(56,189,248,.35);
+    background:linear-gradient(180deg,#3b82f6,#2563eb); color:#fff;
+    box-shadow:0 2px 8px rgba(37,99,235,.30);
   }
   .dirbtn:active{transform:scale(.98);}
   label.flabel{display:block; font-size:12.5px; font-weight:700; color:var(--muted); margin:12px 0 5px;}
@@ -70,10 +71,10 @@
     border:1.5px solid var(--line); border-radius:var(--r-md); outline:none;
     transition:border-color .15s ease, box-shadow .15s ease;
   }
-  select:focus, input:focus{border-color:var(--accent); box-shadow:0 0 0 4px rgba(56,189,248,.18);}
+  select:focus, input:focus{border-color:var(--accent); box-shadow:0 0 0 4px rgba(59,130,246,.16);}
   .row2{display:flex; gap:8px;} .row2 > div{flex:1;}
   .feeblock{
-    margin-top:16px; background:#f2f9ff; border:1px solid var(--line);
+    margin-top:16px; background:#f7fafc; border:1px solid var(--line);
     padding:14px; border-radius:var(--r-lg);
   }
   .feeblock h3{color:var(--accent-d);}
@@ -94,10 +95,10 @@
     display:block; width:100%; margin-top:14px; padding:13px; font-size:16px; font-weight:700;
     background:linear-gradient(135deg,var(--accent),var(--accent2)); color:var(--on-accent);
     border:none; border-radius:999px; cursor:pointer;
-    box-shadow:0 8px 20px rgba(14,165,233,.32);
+    box-shadow:0 4px 12px rgba(15,42,67,.18);
     transition:transform .08s ease, box-shadow .08s ease;
   }
-  .btn3d:active{transform:translateY(2px); box-shadow:0 3px 8px rgba(14,165,233,.30);}
+  .btn3d:active{transform:translateY(2px); box-shadow:0 2px 5px rgba(15,42,67,.16);}
   .btn3d.sub{background:var(--surface); color:var(--ink); border:1.5px solid var(--line); box-shadow:var(--shadow-soft);}
   .btn3d.small{width:auto; display:inline-block; padding:8px 18px; font-size:13.5px; margin-top:8px;}
   .sample-tag{
@@ -167,6 +168,18 @@
     opacity:0; transition:opacity .7s ease;
   }
   body.matrix #welcomeNeo{opacity:1;}
+  /* wake-up: leaving the Matrix, warm daylight floods in and fades to a calm morning */
+  body::before{
+    content:""; position:fixed; inset:0; z-index:40; pointer-events:none;
+    background:radial-gradient(120% 90% at 50% 30%, #fffdf2 0%, #fff6da 55%, #ffffff 100%);
+    opacity:0;
+  }
+  body.wake::before{animation:wakeFlash 1.2s ease-out;}
+  @keyframes wakeFlash{
+    0%{opacity:0;}
+    18%{opacity:.96;}
+    100%{opacity:0;}
+  }
   body.matrix{
     --surface:rgba(3,24,11,.90); --surface2:rgba(5,32,15,.92);
     --ink:#dcffe6; --muted:#83b08f; --line:rgba(34,197,94,.38);
@@ -634,6 +647,7 @@ function typeNeo() {
 }
 function applyTheme() {
   const m = dir === "B";
+  const wasMatrix = document.body.classList.contains("matrix");
   document.body.classList.toggle("matrix", m);
   if (m) {
     startRain();
@@ -641,6 +655,13 @@ function applyTheme() {
   } else {
     stopRain();
     if (neoTimer) { clearInterval(neoTimer); neoTimer = null; }
+    if (wasMatrix) {
+      /* waking up: daylight floods in as the rain and darkness fade */
+      document.body.classList.remove("wake");
+      void document.body.offsetWidth; /* restart the animation */
+      document.body.classList.add("wake");
+      setTimeout(() => document.body.classList.remove("wake"), 1300);
+    }
   }
 }
 
