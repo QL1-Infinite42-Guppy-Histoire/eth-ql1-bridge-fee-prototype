@@ -159,8 +159,6 @@
     <h3 data-i18n="feeTitle">証明者への手数料</h3>
     <label class="flabel" data-i18n="feeCurrency">手数料の通貨</label>
     <select id="feeToken"></select>
-    <p class="foot" id="extNote" style="display:none; margin-top:6px;" data-i18n="extNote">この通貨に下限はなく、受け取りは完了から30日後、入金側(イーサリアムチェーン)でのみ可能です。</p>
-    <p class="foot" id="noFamousNote" style="display:none; margin-top:6px;" data-i18n="noFamousA">有名銘柄(WBTC・LINK・SHIB)は QL1 に存在しないため、この方向では使えません。</p>
 
     <div class="role" id="role-update">
       <div class="rhead"><span data-i18n="roleUpdate">更新(証明の提出)</span><span class="floor num" data-floor></span></div>
@@ -184,7 +182,7 @@
       <span class="foot"><span data-i18n="effRate">元本に対する割合</span>: <span class="num" id="feeRate">–</span></span></span>
     </div>
 
-    <p class="explain" data-i18n="feeExplain">手数料は入金のときに積み立てられ、証明・配送・完了をした人が受け取ります。手数料に使える通貨は、ETH(WETHを含む)とステーブルコインが基本です。イーサリアム側では、WBTC・LINK・SHIB も使え、入金側で受け取ります。180日たっても処理されなければ、手数料は全額もどります。証明者は、払い出し側のチェーンでも、入金側のチェーンでも受け取れます(入金側は完了から30日後)。</p>
+    <p class="explain" data-i18n="feeExplain">手数料は入金のときに積み立てられ、証明・配送・完了をした人が受け取ります。手数料に使える通貨は、ETH・USDT・USDC・DAI だけです(QL1側では、ETH は WETH、ステーブルコインは qUSDT・qUSDC・qDAI になります)。180日たっても処理されなければ、手数料は全額もどります。証明者は、払い出し側のチェーンでも、入金側のチェーンでも受け取れます(入金側は完了から30日後)。</p>
   </div>
 
   <button class="btn3d cut-sm" id="sendBtn" type="button" data-i18n="sendBtn">入金する(試作:動きません)</button>
@@ -262,10 +260,7 @@ const CONFIG = {
   REF_PRICES_JPY: {
     "ETH": 450000, "WETH": 450000,
     "USDT": 150, "USDC": 150, "DAI": 150,
-    "qUSDT": 150, "qUSDC": 150, "qDAI": 150,
-    /* Famous-token tier (Ethereum only, deposit-side claim, no floor).
-       Reference values only — used solely to display ¥ equivalents. */
-    "WBTC": 15000000, "LINK": 2200, "SHIB": 0.0015
+    "qUSDT": 150, "qUSDC": 150, "qDAI": 150
   },
   FLOORS_JPY: { update: 540, recv: 500, ack: 40 },
   FLOOR_TOTAL_JPY: 1080,
@@ -277,16 +272,13 @@ const PRINCIPAL_TOKENS = {
   A: ["qUSDT","qUSDC","qDAI","WETH","qCAW","qOSAK","qDOGS","qSLACK","xFUND"],
   B: ["USDT","USDC","DAI","WETH","CAW","OSAK","DOGS","SLACK","xFUND"]
 };
-/* Fee currencies per direction. Standard tier: ETH/WETH and
-   stablecoins (user decision 2026-12-02) — floors apply, both claim
-   paths. Extended tier (ext:true): famous Ethereum majors that do not
-   exist on QL1 — direction B only, escrowed and claimed on Ethereum
-   (deposit side, after the window), no floor, not bridge pairs.
-   rec = recommended. */
+/* Fee currencies per direction: ETH, USDT, USDC and DAI only
+   (user decision 2026-12-02). On QL1 these take their pair forms —
+   ETH is WETH, the stables are qUSDT / qUSDC / qDAI. Floors apply,
+   both claim paths. rec = recommended. */
 const FEE_TOKENS = {
-  A: [ {s:"WETH", rec:true}, {s:"qUSDT"}, {s:"qUSDC", rec:true}, {s:"qDAI", rec:true} ],
-  B: [ {s:"ETH", rec:true}, {s:"WETH"}, {s:"USDT"}, {s:"USDC"}, {s:"DAI", rec:true},
-       {s:"WBTC", ext:true}, {s:"LINK", ext:true}, {s:"SHIB", ext:true} ]
+  A: [ {s:"WETH", rec:true, sub:"wethOnQl1"}, {s:"qUSDT"}, {s:"qUSDC", rec:true}, {s:"qDAI", rec:true} ],
+  B: [ {s:"ETH", rec:true}, {s:"USDT"}, {s:"USDC", rec:true}, {s:"DAI", rec:true} ]
 };
 
 const I18N = {
@@ -301,13 +293,7 @@ const I18N = {
     belowFloor2:"下限を下回っています。下限未満の提示は、処理が遅れる、または証明者に選ばれない場合があります。",
     belowFloor3:"下限を下回っています。下限未満の提示は、処理が遅れる、または証明者に選ばれない場合があります。",
     feeTotal:"手数料の合計", effRate:"元本に対する割合",
-    feeExplain:"手数料は入金のときに積み立てられ、証明・配送・完了をした人が受け取ります。手数料に使える通貨は、ETH(WETHを含む)とステーブルコインが基本です。イーサリアム側では、WBTC・LINK・SHIB も使え、入金側で受け取ります。180日たっても処理されなければ、手数料は全額もどります。証明者は、払い出し側のチェーンでも、入金側のチェーンでも受け取れます(入金側は完了から30日後)。",
-    feeGroupStd:"ETH・ステーブルコイン",
-    feeGroupFamous:"有名銘柄・入金側でのみ受取可",
-    depOnlyBadge:"入金側のみ",
-    noFloor:"下限なし(市場まかせ)",
-    extNote:"この通貨に下限はなく、受け取りは完了から30日後、入金側(イーサリアムチェーン)でのみ可能です。",
-    noFamousA:"有名銘柄(WBTC・LINK・SHIB)は QL1 に存在しないため、この方向では使えません。",
+    feeExplain:"手数料は入金のときに積み立てられ、証明・配送・完了をした人が受け取ります。手数料に使える通貨は、ETH・USDT・USDC・DAI だけです(QL1側では、ETH は WETH、ステーブルコインは qUSDT・qUSDC・qDAI になります)。180日たっても処理されなければ、手数料は全額もどります。証明者は、払い出し側のチェーンでも、入金側のチェーンでも受け取れます(入金側は完了から30日後)。",
     sendBtn:"入金する(試作:動きません)",
     myTitle:"自分の送金", sample:"サンプル", sample2:"サンプル",
     stWaiting:"未処理・待ち", stDone:"完了",
@@ -329,7 +315,7 @@ const I18N = {
     p3meta:"受け取り場所: 入金側(QL1チェーン)でも可 / 積み立てられた通貨 qDAI のまま受け取れます / 役割: 更新 / 元の送金: QL1 → ETH ・ 300 qDAI",
     claimBtn3:"受け取る(入金側)",
     footNote:"このページは試作です。価格は固定の参考値で、実際のレートではありません。コントラクトに手数料の仕組みはまだ入っていません。",
-    recBadge:"推奨",
+    recBadge:"推奨", wethOnQl1:"QL1上のETH",
     floorHint:"下限の目安", lot:"ロット", lotLive:"現在の提示", lotDead:"失効",
     toastProto:"試作です。実際の処理は行われません。",
     toastTopup:"足し増ししました(試作:表示のみ)",
@@ -346,13 +332,7 @@ const I18N = {
     belowFloor2:"Below the floor. Offers below the floor may be processed late, or not picked up by provers at all.",
     belowFloor3:"Below the floor. Offers below the floor may be processed late, or not picked up by provers at all.",
     feeTotal:"Total fee", effRate:"Share of principal",
-    feeExplain:"The fee is escrowed at deposit and paid to whoever proves, delivers and completes the transfer. Fees are normally paid in ETH (including WETH) or stablecoins. On the Ethereum side, WBTC, LINK and SHIB can also be used, and are claimed on the deposit side. If it is still unprocessed after 180 days, the fee is refunded in full. Provers can claim on the payout-side chain or on the deposit-side chain (deposit side opens 30 days after completion).",
-    feeGroupStd:"ETH & stablecoins",
-    feeGroupFamous:"Famous tokens — deposit-side claim only",
-    depOnlyBadge:"Deposit side only",
-    noFloor:"No floor (market-selected)",
-    extNote:"This token has no floor. It can be claimed only on the deposit side (Ethereum), 30 days after completion.",
-    noFamousA:"Famous tokens (WBTC, LINK, SHIB) do not exist on QL1, so they cannot be used in this direction.",
+    feeExplain:"The fee is escrowed at deposit and paid to whoever proves, delivers and completes the transfer. Fees can be paid only in ETH, USDT, USDC or DAI (on the QL1 side, ETH takes the form of WETH and the stablecoins take their qUSDT, qUSDC and qDAI forms). If it is still unprocessed after 180 days, the fee is refunded in full. Provers can claim on the payout-side chain or on the deposit-side chain (deposit side opens 30 days after completion).",
     sendBtn:"Deposit (prototype: does nothing)",
     myTitle:"My transfers", sample:"Sample", sample2:"Sample",
     stWaiting:"Unprocessed · waiting", stDone:"Completed",
@@ -374,7 +354,7 @@ const I18N = {
     p3meta:"Also claimable on the deposit side (QL1), in the escrowed currency qDAI itself / Role: update / From: QL1 → ETH · 300 qDAI",
     claimBtn3:"Claim (deposit side)",
     footNote:"This page is a prototype. Prices are fixed reference values, not live rates. The fee mechanism is not implemented in the contracts yet.",
-    recBadge:"Recommended",
+    recBadge:"Recommended", wethOnQl1:"ETH on QL1",
     floorHint:"Floor guide", lot:"Lot", lotLive:"Live offer", lotDead:"Superseded",
     toastProto:"Prototype — nothing was actually processed.",
     toastTopup:"Topped up (prototype: display only)",
@@ -421,38 +401,20 @@ function fillPrincipal() {
     sel.appendChild(o);
   });
 }
-function isExt(sym) {
-  const f = FEE_TOKENS[dir].find((x) => x.s === sym);
-  return !!(f && f.ext);
-}
 function fillFeeTokens() {
   const sel = $("feeToken");
   const prev = sel.value;
   sel.innerHTML = "";
   const list = FEE_TOKENS[dir];
-  const std = list.filter((f) => !f.ext);
-  const ext = list.filter((f) => f.ext);
-  function addOpt(parent, f) {
+  list.forEach((f) => {
     const o = document.createElement("option");
     o.value = f.s;
     let label = f.s;
+    if (f.sub) label += "（" + t(f.sub) + "）";
     if (f.rec) label += " — " + t("recBadge");
-    if (f.ext) label += " — " + t("depOnlyBadge");
     o.textContent = label;
-    parent.appendChild(o);
-  }
-  if (ext.length) {
-    const g1 = document.createElement("optgroup");
-    g1.label = t("feeGroupStd");
-    std.forEach((f) => addOpt(g1, f));
-    sel.appendChild(g1);
-    const g2 = document.createElement("optgroup");
-    g2.label = t("feeGroupFamous");
-    ext.forEach((f) => addOpt(g2, f));
-    sel.appendChild(g2);
-  } else {
-    list.forEach((f) => addOpt(sel, f));
-  }
+    sel.appendChild(o);
+  });
   /* keep the current selection if still valid, else first recommended */
   const def = list.find((f) => f.rec) || list[0];
   sel.value = (prev && list.some((f) => f.s === prev)) ? prev : def.s;
@@ -481,11 +443,7 @@ function floorIn(feeSym, role) {
 function recommendedAmounts(feeSym) {
   const p = priceOf(feeSym);
   if (!p) return { update: 0, recv: 0, ack: 0 };
-  /* extended (floorless) tier: suggested offer is the plain rate share,
-     with no floor-total minimum */
-  const totalJPY = isExt(feeSym)
-    ? CONFIG.RATE * principalJPY()
-    : Math.max(CONFIG.FLOOR_TOTAL_JPY, CONFIG.RATE * principalJPY());
+  const totalJPY = Math.max(CONFIG.FLOOR_TOTAL_JPY, CONFIG.RATE * principalJPY());
   const split = { update: 540, recv: 500, ack: 40 };
   const out = {};
   ["update", "recv", "ack"].forEach((r) => {
@@ -503,11 +461,6 @@ function prefillFees() {
 }
 function updateTotals() {
   const feeSym = $("feeToken").value;
-  const ext = isExt(feeSym);
-  /* tier notes: famous-token note only for ext tokens in direction B;
-     the direction-A note explains why they are absent there */
-  $("extNote").style.display = ext ? "block" : "none";
-  $("noFamousNote").style.display = dir === "A" ? "block" : "none";
   let total = 0;
   document.querySelectorAll("[data-role]").forEach((inp) => {
     const role = inp.dataset.role;
@@ -515,11 +468,9 @@ function updateTotals() {
     total += v;
     const fl = floorIn(feeSym, role);
     const wrap = $("role-" + role);
-    /* floorless tier: the below-floor warning never fires */
-    wrap.classList.toggle("below", !ext && (v > 0 ? v < fl * 0.999 : v < fl));
-    wrap.querySelector("[data-floor]").textContent = ext
-      ? t("noFloor")
-      : t("floorHint") + " ≈ " + fmtAmt(fl) + " " + feeSym;
+    wrap.classList.toggle("below", v > 0 ? v < fl * 0.999 : v < fl);
+    wrap.querySelector("[data-floor]").textContent =
+      t("floorHint") + " ≈ " + fmtAmt(fl) + " " + feeSym;
   });
   $("feeTotalAmt").textContent = fmtAmt(total);
   $("feeTotalSym").textContent = feeSym;
